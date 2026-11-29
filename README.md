@@ -270,6 +270,13 @@ deploy/diag*.py       диагностика и калибровка модел�
 docker-compose.yml    запуск в Docker
 ```
 
+## Команда
+
+- **[astmirzhan](https://github.com/astmirzhan)**: инференс и QA-режим на Qwen2.5-VL-32B, калибровка порогов, оценка на размеченных видео, деплой на RunPod, интерфейс.
+- **[xJam-byte](https://github.com/xJam-byte)**: первая версия и обучение модели.
+
+Оригинальный репозиторий команды: [xJam-byte/Datathon_analysis_of_comp_vision](https://github.com/xJam-byte/Datathon_analysis_of_comp_vision).
+
 ## Лицензия
 
 Apache 2.0, совместимо с лицензией Qwen2.5-VL (Apache 2.0).
