@@ -1,24 +1,63 @@
-# CashGuard — выявление нарушений кассовой дисциплины по видео
+<div align="center">
+
+<img src="docs/readme/banner.png" alt="CashGuard: finds cash-discipline violations in checkout camera video" width="100%" />
+
+# CashGuard — нарушения кассовой дисциплины по видео
+
+**Загружаешь запись с камеры кассы — получаешь тип нарушения, таймкод, кадры-доказательства и пункт нормы НБРК.**
 
 <p align="center">
-  <img src="https://img.shields.io/badge/ForteBank-Datathon%2026-951B4C?style=for-the-badge" alt="ForteBank Datathon 26"/>
-  <img src="https://img.shields.io/badge/VLM-Qwen2.5--VL--32B%20AWQ-blue?style=for-the-badge" alt="Qwen2.5-VL-32B AWQ"/>
-  <img src="https://img.shields.io/badge/License-Apache%202.0-green?style=for-the-badge" alt="Apache 2.0"/>
-</p> 
+  <img src="https://img.shields.io/badge/Built_for-ForteBank_Datathon_26-951B4C?style=for-the-badge" alt="Built for ForteBank Datathon 26" />
+  <img src="https://img.shields.io/badge/License-Apache_2.0-2ea44f?style=for-the-badge" alt="Apache 2.0" />
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Qwen2.5--VL-32B_AWQ-615CED?style=for-the-badge" alt="Qwen2.5-VL-32B AWQ" />
+  <img src="https://img.shields.io/badge/vLLM-local_inference-30A2FF?style=for-the-badge" alt="vLLM" />
+  <img src="https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/OpenCV-frames-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white" alt="OpenCV" />
+  <img src="https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Compose" />
+</p>
+
+</div>
+
+---
+
+## 🏦 Что это
 
 **ForteBank Datathon 26.** Сервис принимает видеозапись с камеры кассового узла, находит эпизоды, похожие на нарушения кассовой дисциплины, и для каждого показывает тип, таймкод, кадры-доказательства, описание увиденного и пункт нормативного акта НБРК.
 
 Результат — подсказка для проверяющего, а не юридическое или дисциплинарное заключение. Сервис оценивает только то, что видно на видео.
 
 | | |
-|---|---|
+| --- | --- |
+| **Для кого** | Служба внутреннего контроля банка: вместо просмотра часов записей — список эпизодов с таймкодами |
+| **Что находит** | 10 типов нарушений из Правил НБРК № 231 и № 14 (личные вещи, деньги без присмотра, открытый сейф, незакрытая дверь…) |
+| **Где работает** | Полностью локально: видео и кадры не уходят во внешние AI-сервисы, переносится во внутренний контур через `docker-compose.yml` |
+| **Скорость** | Ролик 42 с — около 5 с на одной GPU A40 |
+
+| Развёртывание для жюри | |
+| --- | --- |
 | Интерфейс | `https://<POD_ID>-3000.proxy.runpod.net/cashguard` |
 | API | `https://<POD_ID>-8080.proxy.runpod.net/api/v1/...` |
 | Ключ API | передаётся жюри отдельно (заголовок `X-API-Key`) |
 
----
+## 🔁 Схема
 
-## Как это работает
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#fbe4ec", "primaryTextColor": "#3a0d22", "primaryBorderColor": "#951B4C", "lineColor": "#951B4C", "secondaryColor": "#ffd5e2", "tertiaryColor": "#fff5f8", "fontFamily": "monospace"}}}%%
+flowchart LR
+  A["🎥 Видео .mov<br/>с камеры кассы"] --> B["🖼️ Кадры 1 FPS<br/>OpenCV"]
+  B --> C["🪟 Окна 8 с<br/>шаг 4 с"]
+  C --> D["🤖 Qwen2.5-VL-32B<br/>10 вопросов «да/нет»<br/>на окно"]
+  D --> E["📏 P(«Да») ≥ порог<br/>из logprobs"]
+  E --> F["🧩 Склейка соседних окон<br/>→ таймкод"]
+  F --> G["📸 3 кадра-доказательства<br/>+ пункт нормы НБРК"]
+  G --> H["✅ Вердикт<br/>violation / no_violation"]
+```
+
+## ⚙️ Как это работает
 
 ```
  видео .mov
@@ -68,7 +107,7 @@
 
 ---
 
-## Модель
+## 🧠 Модель
 
 **В сервисе работает Qwen2.5-VL-32B-Instruct-AWQ** (Alibaba, Apache 2.0 — коммерческое использование разрешено), без дообучения, в режиме вопросов «да/нет» (`PROMPT_MODE=qa`). 4-битные веса занимают ~20 ГБ и помещаются на одну GPU 48 ГБ вместе с кэшем.
 
@@ -116,7 +155,7 @@
 
 ---
 
-## Нормативные источники
+## 📜 Нормативные источники
 
 Только открытые акты РК.
 
@@ -129,7 +168,7 @@
 
 ---
 
-## Распознаваемые нарушения
+## 🚨 Распознаваемые нарушения
 
 | Код | Нарушение | Что должно быть видно | Источник |
 |---|---|---|---|
@@ -146,7 +185,7 @@
 
 ---
 
-## Ограничения и известные ошибки
+## ⚠️ Ограничения и известные ошибки
 
 - **Лучше всего распознаются наглядные события**: личные вещи на столе, деньги без присмотра, посторонний в служебной зоне через незакрытую дверь. Открытый сейф пока пропускается.
 - **Нарушения «по бездействию»** (не проверил документ, не пересчитал, выдал не всю сумму) модель без дообучения практически не видит: для этого нужно понимать ход всей операции.
@@ -159,7 +198,7 @@
 
 ---
 
-## API
+## 🔌 API
 
 Все запросы — с заголовком `X-API-Key`. Без ключа — 401, с неверным — 403.
 
@@ -209,7 +248,7 @@ curl -X POST https://<host>/api/v1/analyze \
 
 ---
 
-## Запуск
+## 🛠️ Запуск
 
 ### На GPU-поде RunPod (как развёрнуто для жюри)
 
@@ -251,7 +290,7 @@ docker compose up --build -d          # по умолчанию Qwen2.5-VL-32B-I
 
 ---
 
-## Структура
+## 📁 Структура
 
 ```
 backend/
@@ -270,13 +309,19 @@ deploy/diag*.py       диагностика и калибровка модел�
 docker-compose.yml    запуск в Docker
 ```
 
-## Команда
+## 👥 Команда
 
 - **[astmirzhan](https://github.com/astmirzhan)**: инференс и QA-режим на Qwen2.5-VL-32B, калибровка порогов, оценка на размеченных видео, деплой на RunPod, интерфейс.
 - **[xJam-byte](https://github.com/xJam-byte)**: первая версия и обучение модели.
 
 Оригинальный репозиторий команды: [xJam-byte/Datathon_analysis_of_comp_vision](https://github.com/xJam-byte/Datathon_analysis_of_comp_vision).
 
-## Лицензия
+## 📄 Лицензия
 
 Apache 2.0, совместимо с лицензией Qwen2.5-VL (Apache 2.0).
+
+<div align="center">
+
+**CashGuard** · ForteBank Datathon 26 · подсказка проверяющему, а не приговор 🏦
+
+</div>
